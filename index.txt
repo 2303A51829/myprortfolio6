@@ -1,0 +1,92 @@
+from datetime import datetime, timedelta
+
+class Book:
+    """
+    Represents a book in the library.
+    Encapsulates attributes like title, availability, and borrowing details.
+    """
+    def __init__(self, title: str, author: str, isbn: str):
+        self.title = title
+        self.author = author
+        self.isbn = isbn
+        self.is_available = True
+        self.borrowed_by = None  # Member ID
+        self.due_date = None     # datetime object
+
+class Member:
+    """
+    Represents a library member.
+    Encapsulates personal details and borrowed books list.
+    """
+    def __init__(self, name: str, member_id: str):
+        self.name = name
+        self.member_id = member_id
+        self.borrowed_books = []  # List of Book objects
+
+class Library:
+    """
+    Manages the overall library system.
+    Handles collections of books and members, with methods for core operations.
+    """
+    def __init__(self):
+        self.books = []      # List of Book objects
+        self.members = []    # List of Member objects
+
+    def add_book(self, book: Book) -> None:
+        """Add a book to the library collection."""
+        self.books.append(book)
+
+    def remove_book(self, isbn: str) -> None:
+        """Remove a book by ISBN."""
+        self.books = [b for b in self.books if b.isbn != isbn]
+
+    def search_book(self, title: str) -> list[Book]:
+        """Search books by partial title match (case-insensitive)."""
+        return [b for b in self.books if title.lower() in b.title.lower()]
+
+    def add_member(self, member: Member) -> None:
+        """Add a member to the library."""
+        self.members.append(member)
+
+    def issue_book(self, isbn: str, member_id: str, due_date: datetime) -> bool:
+        """
+        Issue a book to a member if available.
+        Returns True on success, False otherwise.
+        """
+        book = next((b for b in self.books if b.isbn == isbn), None)
+        member = next((m for m in self.members if m.member_id == member_id), None)
+        if book and member and book.is_available:
+            book.is_available = False
+            book.borrowed_by = member_id
+            book.due_date = due_date
+            member.borrowed_books.append(book)
+            return True
+        return False
+
+    def return_book(self, isbn: str) -> bool:
+        """
+        Return a book, updating availability and removing from member's list.
+        Returns True on success, False otherwise.
+        """
+        book = next((b for b in self.books if b.isbn == isbn), None)
+        if book and not book.is_available:
+            member = next((m for m in self.members if m.member_id == book.borrowed_by), None)
+            if member:
+                member.borrowed_books.remove(book)
+            book.is_available = True
+            book.borrowed_by = None
+            book.due_date = None
+            return True
+        return False
+
+    def calculate_fine(self, isbn: str, return_date: datetime) -> float:
+        """
+        Calculate fine for overdue book ($1 per day).
+        Assumes return_date > due_date for positive fine.
+        """
+        book = next((b for b in self.books if b.isbn == isbn), None)
+        if book and book.due_date:
+            days_overdue = (return_date - book.due_date).days
+            if days_overdue > 0:
+                return days_overdue * 1.0
+        return 0.0
